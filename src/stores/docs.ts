@@ -807,7 +807,7 @@ export const useDocStore = (id: string) => defineStore(`store-${id}`, () => {
         const items = []
         for(const p of lp2) {
           activePerims[p.id].status = 3
-          for(const def of p.defs) items.push(getItem(def))
+          for(const def of p.defs) items.push(getItem(def, true))
         }
         if (items.length) SyncQueue.push(svc, org, items)
       }
