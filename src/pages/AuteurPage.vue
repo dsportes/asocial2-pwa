@@ -81,7 +81,7 @@
           </div>
           <div class="row">
             <div class="col-5">{{ $t('AUTcol_sec') }}</div>
-            <div class="col-7 q-pl-sm">{{ aut.section + ' - ' + lbls(aut.section)}}</div>
+            <div class="col-7 q-pl-sm">{{ aut.section + ' - ' + sectLabel(aut.section)}}</div>
           </div>
           <div v-if="starter.hasNet" class="row">
             <div class="col-5">{{ $t('AUTcol_co', coauts.length) }}</div>
@@ -105,22 +105,39 @@
 
 
 <div v-if="ui.appPage.tab === 'pubs'" class="column items-center">
-  <div class="self-end q-ma-xs text-italic text-bold title-md">{{ ui.appPage.aut.nomAuteur }}</div>
+  <div v-if="!pubs.a.length" class="q-ma-sm text-italic title-md">{{ $t('AUTnopub') }}</div>
+
+  <div v-else v-for="(pub, idx) in pubs.a" :key="pub.pubid"
+    :class="'cursor-pointer q-my-sm select ' + dkli(idx) + (idx === pubs.n ? ' current' : ' nocurrent')"
+    @click="selPub(idx)">
+    <md-editor :text="pub.resume" :idx="idx" :rows="6"/>
+    <div class="row q-gutter-sm font-mono justify-between">
+      <div class="fs-sm">{{ pub.pubid }}</div>
+      <div class="fs-md">{{  edvol(pub.vol) }}</div>
+      <div class="fs-md text-italic">{{  dhcool(pub.v) }}</div>
+    </div>
+    <div v-if="pub.sujets.length" class="row" v-for="suj in pub.sujets" :key="suj">
+      {{ sujLabel(suj) }}
+    </div>
+  </div>
 
   <q-page-sticky position="top-left" :offset="[7, 7]">
-    <q-toolbar :class="sty()">
-      <nav-bar2 v-model="ui.navBar" @navigate="navigate"/>
-      <btn-cond v-if="starter.hasNet && !ui.navBar.editing && !ui.navBar.disable"
-        class="col-auto q-ml-xs" icon="add" round @ok="add"/>
-      <btn-cond v-if="starter.hasNet && ui.navBar.editing && !ui.navBar.disable"
-        class="col-auto q-ml-xs" icon="edit_off" round @ok="resetEdit"/>
-      <btn-cond v-if="starter.hasNet && !ui.navBar.editing && ui.navBar.nb && !ui.navBar.disable"
-        class="col-auto q-ml-xs" icon="edit" round @ok="edit"/>
-      <btn-cond v-if="starter.hasNet && ui.navBar.editing && ui.navBar.changes.size && !ui.navBar.disable"
-        class="col-auto q-ml-xs" icon="undo" round @ok="undo"/>
-      <btn-cond v-if="starter.hasNet && ui.navBar.editing && ui.navBar.changes.size && !ui.navBar.disable"
-        class="col-auto q-ml-xs" icon="check" round @ok="val"/>
-    </q-toolbar>
+    <div class="row justify-between items-center">
+      <q-toolbar :class="sty() + ' col-auto'">
+        <nav-bar2 v-model="ui.navBar" @navigate="navigate"/>
+        <btn-cond v-if="starter.hasNet && !ui.navBar.editing && !ui.navBar.disable"
+          class="col-auto q-ml-xs" icon="add" round @ok="add"/>
+        <btn-cond v-if="starter.hasNet && ui.navBar.editing && !ui.navBar.disable"
+          class="col-auto q-ml-xs" icon="edit_off" round @ok="resetEdit"/>
+        <btn-cond v-if="starter.hasNet && !ui.navBar.editing && ui.navBar.nb && !ui.navBar.disable"
+          class="col-auto q-ml-xs" icon="edit" round @ok="edit"/>
+        <btn-cond v-if="starter.hasNet && ui.navBar.editing && ui.navBar.changes.size && !ui.navBar.disable"
+          class="col-auto q-ml-xs" icon="undo" round @ok="undo"/>
+        <btn-cond v-if="starter.hasNet && ui.navBar.editing && ui.navBar.changes.size && !ui.navBar.disable"
+          class="col-auto q-ml-xs" icon="check" round @ok="val"/>
+      </q-toolbar>
+      <div class="col q-ma-xs text-italic text-bold title-md">{{ ui.appPage.aut.nomAuteur }}</div>
+    </div>
   </q-page-sticky>
 </div>
 </div>
@@ -131,7 +148,7 @@ import { ref, type Ref, computed, onMounted, onUnmounted, watch, reactive } from
 import stores from '../starter/allstores'
 import { $Credential } from '../src-fw/documents'
 import { $Perimeter } from '../src-fw/subscription'
-import { sty, dhcool, dkli } from '../src-fw/util'
+import { sty, dhcool, edvol, dkli } from '../src-fw/util'
 import { Crypt } from '../src-fw/crypt'
 import { AS2$Auteur, AS2$Publication } from '../as2/documents'
 import { EmbedCred } from '../src-fw/documents'
@@ -140,9 +157,10 @@ import BtnCond from '../components-fw/BtnCond.vue'
 import NavBar2 from '../components-fw/NavBar2.vue'
 import BtnBubble from '../components-fw/BtnBubble.vue'
 import LineEdit from '../components-fw/LineEdit.vue'
+import MdEditor from '../components-fw/MdEditor.vue'
 import { Operation, DocEnums } from '../src-fw/operation'
-
 import { $t } from '../starter/util'
+
 const ui = stores.ui
 const session = stores.session
 const starter = stores.starter
@@ -198,6 +216,7 @@ const coauts: Ref<EmbedCred[]> = computed(() => {
 })
 
 const init = async () => {
+  await DocEnums.fetch('AS2', 'Sujet', org.value)
   if (starter.hasNet) {
     creds.value = await sf.myFullCreds('AS2', '', 'Auteur')
     // console.log(creds.value.size)
@@ -211,9 +230,13 @@ const init = async () => {
   }
 }
 
+const sujLabel = (suj: string) => {
+  return DocEnums.labelSync('AS2', 'Sujet', org.value, suj)
+}
+
 onMounted(async () => { await init()})
 
-const lbls = (s: any) => DocEnums.labelSync('AS2$Section', org.value, s)
+const sectLabel = (s: any) => DocEnums.labelSync('AS2', 'Section', org.value, s)
 
 const selectp = async (p: $Perimeter) => {
   org.value = p.org
@@ -301,13 +324,8 @@ watch(pubsItem, async () => {
   await listPubs()
 })
 
-const listPubs = async () => {
-  if (!pubsItem.value) { pubsInit(); return }
+const repos = () => {
   const pubidAv = curPub.value ? curPub.value.pubid : ''
-  const pk = aut.value._pk
-  // const s = std.value.getSColl('Publication', 'auteur', perimetre.value.docPk)
-  for(const pubpk of pubsItem.value.pks)
-    pubs.m.set(pubpk, std.value.getDoc('Publication', pubpk))
   pubs.a = Array.from(pubs.m.values())
   pubs.a.sort((a: any,b: any) => (a.v > b.v ? -1 : (a.v < b.v ? 1 : 0)))
   ui.navBar.nb = pubs.a.length
@@ -321,6 +339,13 @@ const listPubs = async () => {
   }
 }
 
+const listPubs = async () => {
+  if (!pubsItem.value) { pubsInit(); return }
+  for(const pubpk of pubsItem.value.pks)
+    pubs.m.set(pubpk, std.value.getDoc('Publication', pubpk))
+  repos()
+}
+
 const add = async () => {
   ui.navBar.editing = true
   ui.navBar.listMode = false
@@ -331,7 +356,11 @@ const add = async () => {
     volume: 0,
     resume: ''
   }
-  pubs.n = await Registry.compile('AS2', 'Publication', std.value.org, obj)
+  const newP = await Registry.compile('AS2', 'Publication', std.value.org, obj) as AS2$Publication
+  pubs.m.set(newP.pubid, newP)
+  pubs.c = newP
+  pubs.n = 0
+  repos()
 }
 
 const edit = () => {
@@ -375,6 +404,10 @@ const navigate = async (n: number) => {
     ui.navBar.editing = false
     ui.changes = new Set()
   }
+}
+
+const selPub = (idx: number) => {
+
 }
 
 </script>

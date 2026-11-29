@@ -1541,6 +1541,7 @@ Détail: url:[{3}] erreur:[{4}]
   AUTko: 'Auteur inconnu',
   AUTna_label: 'Nom d\'auteur',
   AUTna_bub: 'Nom d\'auteur',
+  AUTnopub: 'Aucune publication.',
   AUTpubs_label: 'Publications de "{0}"',
   AUTpubs_bub: `### Publications
 bla bla

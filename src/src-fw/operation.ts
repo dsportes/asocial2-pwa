@@ -28,16 +28,16 @@ export class DocEnums {
   static m : Map<string, CodeLabel[]> = new Map()
 
   static async fetch (svc: string, enumName: string, org: string) : Promise<void> {
-    const n = enumName + (org ? '_' + org : '')
+    const n = svc + '/' + enumName + (org ? '_' + org : '')
     let lx = DocEnums.m.get(n)
     if (!lx)
       lx = await DocEnums.get(svc, enumName, org)
   }
 
-  static labelSync (enumName: string, org: string, code: string) {
-    const l = hasMessage('ENUM_' + enumName + '_' + code)
+  static labelSync (svc: string, enumName: string, org: string, code: string) {
+    const l = hasMessage('ENUM_' + svc + '/' + enumName + '_' + code)
     if (l) return l
-    const n = enumName + (org ? '_' + org : '')
+    const n = svc + '/' + enumName + (org ? '_' + org : '')
     let lx = DocEnums.m.get(n)
     if (!lx) return ''
     for (const e of lx) if (e[0] === code) return e[1]
@@ -47,7 +47,7 @@ export class DocEnums {
 
   static async label (svc: string, enumName: string, org: string, code: string) : Promise<string> {
     await DocEnums.fetch(svc, enumName, org)
-    return DocEnums.labelSync (enumName, org, code)
+    return DocEnums.labelSync (svc, enumName, org, code)
   }
 
   /* DocEnums.get retourne la liste des valeurs (string)

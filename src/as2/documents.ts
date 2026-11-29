@@ -139,7 +139,7 @@ Publication:
 export class AS2$Publication extends $Document {
   async compile () {}
 
-  id: string = '' // générée aléatoirement
+  pubid: string = '' // générée aléatoirement
   sujets: string[] = [] // liste des sujets traités par la publication
   autid: string = '' // ID de l'auteur
   resume: string = '' // court de résumé de la publication
