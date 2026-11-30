@@ -187,3 +187,14 @@ export const equ8 = (a: Uint8Array, b: Uint8Array) : boolean => {
   for(let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false
   return true
 }
+
+export const title = (s: string) : string => {
+  if (!s) return ''
+  let i = s.indexOf('\n')
+  const s2 = i === -1 ? s : s.substring(0, i)
+  if (!s2) return ''
+  i = 0
+  while (true) { const c = s.charAt(i); 
+    if (c === '#' || c === ' ') i++; else break }
+  return s2.substring(i)
+}

@@ -127,6 +127,10 @@ export class AS2$SubsGenerator extends $SubsGenerator {
 }
 if (!exc) { n++; exc = Registry.register(AS2$SubsGenerator, d.AS2$SubsGenerator) }
 
+
+export type PubObj = {
+  v: number, pubid: string; autid: string; sujets: string[]; resume: string; volume: number;
+}
 /********************************************************************************
 Publication:
 - Clés _identifiantes et de synchronisation_
@@ -144,6 +148,29 @@ export class AS2$Publication extends $Document {
   autid: string = '' // ID de l'auteur
   resume: string = '' // court de résumé de la publication
   volume: number = 0 // volume total des fichiers attachés
+
+  toObj () : PubObj {
+    return {
+      v: this.v,
+      pubid: this.pubid,
+      autid: this.autid,
+      sujets: [...this.sujets],
+      resume: this.resume,
+      volume: this.volume
+    }
+  }
+
+  undoObj (obj: PubObj) {
+    if (obj.sujets.join('/') !== this.sujets.join('/'))
+      obj.sujets = [...this.sujets]
+    if (obj.resume !== this.resume) obj.resume = this.resume
+    if (obj.volume !== this.volume) obj.volume = this.volume
+  }
+
+  hasChg (obj: PubObj) : boolean {
+    return obj.resume !== this.resume || obj.volume !== this.volume ||
+     obj.sujets.join('/') !== this.sujets.join('/')
+  }
 
 }
 if (!exc) { n++; exc = Registry.register(AS2$Publication, d.AS2$Publication) }

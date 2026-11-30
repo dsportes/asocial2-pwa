@@ -1542,6 +1542,7 @@ Détail: url:[{3}] erreur:[{4}]
   AUTna_label: 'Nom d\'auteur',
   AUTna_bub: 'Nom d\'auteur',
   AUTnopub: 'Aucune publication.',
+  AUTnewpun: 'Nouvelle publication',
   AUTpubs_label: 'Publications de "{0}"',
   AUTpubs_bub: `### Publications
 bla bla
