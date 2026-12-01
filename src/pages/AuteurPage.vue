@@ -104,7 +104,7 @@
 </div>
 
 
-<div v-if="ui.appPage.tab === 'pubs'" class="column items-center">
+<div v-if="ui.appPage.tab === 'pubs'" class="column items-center q-pt-lg">
   <div v-if="!pubs.a.length" class="q-ma-sm text-italic title-md">{{ $t('AUTnopub') }}</div>
 
   <div v-else>
@@ -114,8 +114,6 @@
         @click="selPub(idx)">
         <div class="text-bold text-ellipsis">{{ title(pub.resume) }}</div>
         <div class="row q-gutter-sm font-mono justify-between">
-          <btn-cond confirm icon="delete" color="warning" class="q-mr-md"
-            @ok="delPub(pub)"/>
           <div class="fs-sm">{{ pub.pubid }}</div>
           <div class="fs-md">{{  edvol(pub.volume) }}</div>
           <div class="fs-md text-italic">{{  dhcool(pub.v) }}</div>
@@ -127,16 +125,16 @@
     </div>
 
     <div v-else> <!-- Formulaire -->
-      <div v-if="curPub">
-        <div class="text-bold text-ellipsis">{{ title(curPub.resume) }}</div>
+      <div v-if="pubObj">
+        <md-editor :text="curPub?.resume || ''" v-model="pubObj.resume"
+          :editable="starter.hasNet" :rows="10"
+          />
         <div class="row q-gutter-sm font-mono justify-between">
-          <btn-cond confirm icon="delete" color="warning" class="q-mr-md"
-            @ok="delPub(curPub)"/>
-          <div class="fs-sm">{{ curPub.pubid }}</div>
-          <div class="fs-md">{{  edvol(curPub.volume) }}</div>
-          <div class="fs-md text-italic">{{  dhcool(curPub.v) }}</div>
+          <div class="fs-sm">{{ pubObj.pubid }}</div>
+          <div class="fs-md">{{  edvol(pubObj.volume) }}</div>
+          <div class="fs-md text-italic">{{  pubObj.v ? dhcool(pubObj.v) : '' }}</div>
         </div>
-        <div v-if="curPub.sujets.length" class="row" v-for="suj in curPub.sujets" :key="suj">
+        <div v-if="pubObj.sujets.length" class="row" v-for="suj in pubObj.sujets" :key="suj">
           {{ sujLabel(suj) }}
         </div>
       </div>
@@ -147,15 +145,17 @@
     <div class="row justify-between items-center">
       <q-toolbar :class="sty() + ' col-auto'">
         <nav-bar3 v-model="ui.navBar" @navigate="navigate"/>
+        <q-space/>
         <btn-cond :disable="!starter.hasNet || ui.editingInCourse"
           class="col-auto q-ml-xs" icon="add" round @ok="add"/>
         <btn-cond :disable="!ui.editingInCourse"
           class="col-auto q-ml-xs" icon="undo" round @ok="undo"/>
         <btn-cond :disable="!ui.editingInCourse"
           class="col-auto q-ml-xs" icon="check" round @ok="val"/>
+        <btn-cond class="col-auto q-ml-xs" confirm icon="delete" color="warning"
+          :disable="!starter.hasNet || ui.navBar.listMode || !pubs.pObj"
+          @ok="delPub()"/>
       </q-toolbar>
-
-      <div class="col q-ma-xs text-italic text-bold title-md">{{ ui.appPage.aut.nomAuteur }}</div>
     </div>
   </q-page-sticky>
 </div>
@@ -166,7 +166,7 @@
 import { ref, type Ref, computed, onMounted, onUnmounted, watch, reactive } from 'vue'
 import stores from '../starter/allstores'
 import { $Credential } from '../src-fw/documents'
-import { $Perimeter } from '../src-fw/subscription'
+import { $Perimeter, $Def } from '../src-fw/subscription'
 import { sty, dhcool, edvol, dkli, title } from '../src-fw/util'
 import { Crypt } from '../src-fw/crypt'
 import { AS2$Auteur, AS2$Publication, type PubObj } from '../as2/documents'
@@ -234,7 +234,6 @@ const coauts: Ref<EmbedCred[]> = computed(() => {
 })
 
 const init = async () => {
-  await DocEnums.fetch('AS2', 'Sujet', org.value)
   if (starter.hasNet) {
     creds.value = await sf.myFullCreds('AS2', '', 'Auteur')
     // console.log(creds.value.size)
@@ -258,6 +257,7 @@ const sectLabel = (s: any) => DocEnums.labelSync('AS2', 'Section', org.value, s)
 
 const selectp = async (p: $Perimeter) => {
   org.value = p.org
+  await DocEnums.fetch('AS2', 'Sujet', org.value)
   perimetre.value = p
   await std.value.fetch([perimetre.value])
 }
@@ -335,9 +335,15 @@ const curPub : Ref<AS2$Publication | undefined> = computed(() => pubs.m.get(pubs
 // Clone de la publication actuellement en édition
 const pubObj : Ref<PubObj | undefined> = ref()
 
+watch(pubObj, (p) => {
+  if (!p || !curPub.value || curPub.value.resume === p.resume) ui.resetEditing()
+  else ui.setEditing()
+})
+
 // Set des IDs des publications de l'auteur courant
 const pubsItem = computed(() =>
-  !perimetre.value ? undefined : std.value.getItem('Publication/auteur/' + perimetre.value.docPk))
+  !perimetre.value ? undefined : 
+  std.value.getItem(new $Def('Publication/auteur/' + perimetre.value.docPk), true))
 
 const selPub = (idx: number) => { // click sur une pub en mode "liste"
   ui.navBar.idx = idx
@@ -357,7 +363,7 @@ const listPubs = () => {
 }
 
 watch(pubsItem, () => {
-  listPubs()
+  if (ui.appPage.tab === 'pubs') listPubs()
 })
 
 const resetList = () => {
@@ -379,7 +385,7 @@ const resetList = () => {
   if (pubs.pObj) { // Une publication était en édition
     if (x && x.pubid === pubs.pObj.pubid) { // Elle est toujours existante
       // si la source est plus récente, undo des maj en cours
-      if (x.v > pubs.pObj.v) x.undoObj(pubs.pObj)
+      if (x.v > (pubs.pObj.v || 0)) x.undoObj(pubs.pObj)
       pubs.cid = x.pubid
       ui.navBar.idx = i
     } else { // sinon la pub en édition a été supprimée, elle n'est plus en édition
@@ -392,7 +398,7 @@ const resetList = () => {
       ui.navBar.idx = i
     }
   }
-  if (ui.nevBar.idx === -1) {
+  if (ui.navBar.idx === -1) {
     // faute de retrouver la précédente courant, on pointe sur la première (si elle existe)
     if (pubs.a.length) {
       // @ts-expect-error
@@ -412,8 +418,6 @@ b.listMode = true
 b.nb = 0
 b.idx = 0
 
-listPubs()
-
 watch(() => pubs.f, () => {
   resetList()
 })
@@ -425,7 +429,7 @@ const add = async () => {
     pubid: Crypt.rnd(15),
     autid: aut.value.autid,
     volume: 0,
-    resume: $t('Autnewpub'),
+    resume: $t('AUTnewpub'),
     sujets: []
   }
   const newP = await Registry.compile('AS2', 'Publication', std.value.org, obj) as AS2$Publication
@@ -439,7 +443,8 @@ const val = async () => {
   if (curPub.value && pubs.pObj && (!pubs.pObj.v || curPub.value.hasChg(pubs.pObj))) {
     ui.navBar.listMode = false
     ui.resetEditing()
-    // TODO save newP
+    // @ts-expect-error
+    await AS2$Publication.set(org.value, cred.value, pubs.pObj)
     resetList()
   }
 }
@@ -474,8 +479,9 @@ const navigate = async (n: number) => {
   }
 }
 
-const delPub = async (p: PubObj) => {
-  // TODO
+const delPub = async () => {
+  // @ts-expect-error
+  await AS2$Publication.del(org.value, cred.value, pubs.pObj.autid, pubs.pObj.pubid)
 }
 
 </script>

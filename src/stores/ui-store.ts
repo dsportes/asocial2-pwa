@@ -168,23 +168,6 @@ export const useUiStore = defineStore('ui', () => {
   // Gestion des pages
   const page = ref(HOME)
 
-  /*
-  const getPh = () => {
-    setTimeout(() => {
-      let eltp = document.querySelector('.dialog-std')
-      if (!eltp) eltp = document.querySelector('.q-page')
-      if (!eltp) appPage.height = 100
-      else {
-        const t = eltp.getBoundingClientRect().top
-        const s = screenHeight.value
-        const h = Math.floor(s - t)
-        console.log('PH', s, t, h)
-        appPage.height = h
-      }
-    }, 250)
-  }
-  */
-
   const setPage = (p: string) => {
     if (editing.flag) {
       setTimeout(async () => {
@@ -279,7 +262,6 @@ export const useUiStore = defineStore('ui', () => {
   const resetLoginPage = () => {
     loginPage.tab = 'login'
   }
-
 
   const currentForm: CurrentForm = reactive({
     soa: { svc: '', org: '', admin: false },

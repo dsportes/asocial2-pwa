@@ -129,7 +129,7 @@ if (!exc) { n++; exc = Registry.register(AS2$SubsGenerator, d.AS2$SubsGenerator)
 
 
 export type PubObj = {
-  v: number, pubid: string; autid: string; sujets: string[]; resume: string; volume: number;
+  v?: number, pubid: string; autid: string; sujets: string[]; resume: string; volume: number;
 }
 /********************************************************************************
 Publication:
@@ -172,6 +172,24 @@ export class AS2$Publication extends $Document {
      obj.sujets.join('/') !== this.sujets.join('/')
   }
 
+  async maj (org: string, cred: $Credential) {
+    await AS2$Publication.set(org, cred, this.toObj())
+  }
+
+  static async set (org: string, cred: $Credential, obj: PubObj) {
+    const op = new Operation('SetPublication', 'AS2', org)
+    op.args.pubObj = obj
+    await op.sign(cred)
+    await op.post()
+  }
+
+  static async del (org: string, cred: $Credential, autid: string, pubid: string) {
+    const op = new Operation('DelPublication', 'AS2', org)
+    op.args.autid = autid
+    op.args.pubid = pubid
+    await op.sign(cred)
+    await op.post()
+  }
 }
 if (!exc) { n++; exc = Registry.register(AS2$Publication, d.AS2$Publication) }
 

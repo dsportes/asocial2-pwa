@@ -357,8 +357,8 @@ export const useDocStore = (id: string) => defineStore(`store-${id}`, () => {
     const getItem = (def: $Def, create?: boolean) => {
       let item = def.isColl ? colls[def.definition] : docs[def.definition]
       if (!item && create) {
-        item = def.isColl ? new $CollItem(def) : new $DocItem(def)
-        docs[def.definition] = item
+        if (def.isColl) { item = new $CollItem(def); colls[def.definition] = item }
+        else { item = new $DocItem(def); docs[def.definition] = item }
       }
       return item
     }
