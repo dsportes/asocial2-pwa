@@ -9,6 +9,7 @@ import { Operation } from '../src-fw/operation'
 import { ADMIN$Status } from '../src-fw/fwdocuments'
 import { $Credential, EmbedCred } from '../src-fw/documents'
 import { $Subs, $SubsGenerator, $Perimeter } from '../src-fw/subscription'
+import { eqNumberA } from '../src-fw/util'
 
 let n = 0, nf = 0, exc: AppExc | undefined
 
@@ -149,31 +150,31 @@ export class AS2$Publication extends $Document {
   resume: string = '' // court de résumé de la publication
   volume: number = 0 // volume total des fichiers attachés
 
-  toObj () : PubObj {
-    return {
-      v: this.v,
-      pubid: this.pubid,
-      autid: this.autid,
-      sujets: [...this.sujets],
-      resume: this.resume,
-      volume: this.volume
-    }
+  fillObj (obj: PubObj) : PubObj {
+    obj.v = this.v
+    obj.pubid = this.pubid
+    obj.autid = this.autid
+    obj.sujets = [...this.sujets]
+    obj.resume = this.resume
+    obj.volume = this.volume
+    return obj
   }
 
+  eqObj (t: PubObj) : boolean {
+    return t.volume === this.volume && t.resume === this.resume && eqNumberA(t.sujets, this.sujets)
+  }
+
+  /*
   undoObj (obj: PubObj) {
-    if (obj.sujets.join('/') !== this.sujets.join('/'))
-      obj.sujets = [...this.sujets]
+    if (eqNumberA(obj.sujets, this.sujets)) obj.sujets = [...this.sujets]
     if (obj.resume !== this.resume) obj.resume = this.resume
     if (obj.volume !== this.volume) obj.volume = this.volume
   }
-
-  hasChg (obj: PubObj) : boolean {
-    return obj.resume !== this.resume || obj.volume !== this.volume ||
-     obj.sujets.join('/') !== this.sujets.join('/')
-  }
+  */
 
   async maj (org: string, cred: $Credential) {
-    await AS2$Publication.set(org, cred, this.toObj())
+    // @ts-expect-error
+    await AS2$Publication.set(org, cred, this.fillObj({}))
   }
 
   static async set (org: string, cred: $Credential, obj: PubObj) {

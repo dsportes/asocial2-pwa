@@ -118,15 +118,13 @@ export class $Perimeter {
     return c ? c.name : this._name }
 
   constructor (svc: string, org: string, code: string, docCl: string, docPk: string,
-    role: string, plane: boolean, definitions: string[], name: string) {
+    role: string, plane: boolean, definitions: $Def[], name: string) {
     this.svc = svc; this.org = org
     this.docCl = docCl; this.code = code; this.docPk = docPk
     this.role = role; this.plane = plane || false; this.defs = []
     this._name = name
-    for(const d of definitions) {
-      const def = new $Def(d)
+    for(const def of definitions)
       if (def.isValid(this.svc)) this.defs.push(def)
-    }
   }
 
   toObj () {

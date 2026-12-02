@@ -4,8 +4,8 @@ import { Registry } from '../src-fw/registry'
 
 import stores from '../starter/allstores'
 import { $t } from '../starter/util'
-import { $Credential} from '../src-fw/documents'
-import { $Perimeter } from '../src-fw/subscription'
+import { $Credential } from '../src-fw/documents'
+import { $Perimeter, $Def } from '../src-fw/subscription'
 
 let n = 0, nf = 0, exc: AppExc | undefined
 
@@ -39,7 +39,8 @@ class AS2$Credential_Redaction extends $Credential {
 
   getPerimeters () : $Perimeter[] {
     return [
-      new $Perimeter(this.svc, this.org, '', 'Redaction', '1', 'AS2_ad', false, ['Redaction'], this.name )
+      new $Perimeter(this.svc, this.org, '', 'Redaction', '1', 'AS2_ad', false, 
+        [new $Def('Redaction')], this.name )
     ]
   }
   get hasDispProps () { return true }
@@ -54,10 +55,10 @@ if (!exc) { n++; exc = Registry.registerSubClass(AS2$Credential_Redaction, AS2$C
 export class AS2$Credential_Auteur extends $Credential {
 
   getPerimeters () : $Perimeter[] {
-    return [
-      new $Perimeter(this.svc, this.org, '', 'Auteur', this.docPk, 'AS2_auteurs', 
-        true, ['Auteur/' + this.docPk], this.name )
-    ]
+    const defs1 = [ new $Def('Auteur/' + this.docPk), new $Def('Publication/auteur/' + this.docPk) ]
+    const p1 = new $Perimeter(this.svc, this.org, '', 'Auteur', this.docPk, 'AS2_auteurs', 
+        true, defs1, this.name )
+    return [ p1 ]
   }
   get hasDispProps () { return true }
 

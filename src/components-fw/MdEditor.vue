@@ -23,7 +23,7 @@
         <q-input v-if="!md" type="textarea"
           class="q-pa-xs font-mono" v-model="model" :rows="rows || 10"
           :readonly="!editable" :placeholder="placeholder"/>
-        <sd-nb v-else :text="model || ''" class="q-pa-xs bord1"/>
+        <sd-nb v-else :text="model || ''" class="q-pa-xs bord1" :mh="mh || 'md'"/>
 
   </div>
 
@@ -54,7 +54,7 @@
         <q-input v-if="!md" type="textarea" v-model="model" autogrow
           :class="sty() + ' font-mono'"
           :readonly="!editable" :placeholder="placeholder"/>
-        <sd-nb v-else :class="sty() + ' bord1'" :text="model || ''"/>
+        <sd-nb v-else :class="sty() + ' bord1'" :text="model || ''" :mh="mh || 'md'"/>
       </q-page-container>
     </q-layout>
     </div>
@@ -98,7 +98,8 @@ const props = defineProps<{
   idx?: number,
   modetxt?: boolean,
   okbtn?: boolean,
-  rows?: number
+  rows?: number,
+  mh?: string
 }>()
 
 model.value = props.text || ''

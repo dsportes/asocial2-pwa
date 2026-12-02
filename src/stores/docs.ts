@@ -466,12 +466,12 @@ export const useDocStore = (id: string) => defineStore(`store-${id}`, () => {
     }
 
     /* Ces documents sont ajoutés ou modifiés mais SONT dans la collection
-    Les documents de la collection ont une classe différente pour un type 2 ou 3
     */
     async function manageDatas (item: $CollItem, sat: number, datas: Uint8Array[])
       : Promise<Set<string>> {
       const pks = new Set<string>()
-      const docCl = item.def.type === 2 ? item.def.docCl : item.def.colClass(svc)
+      const docCl = item.def.docCl
+      // const docCl = item.def.type === 2 ? item.def.docCl : item.def.colClass(svc)
       if (!docCl) return pks
       for(const data of datas) {
         const doc = await compileDoc(docCl, data)

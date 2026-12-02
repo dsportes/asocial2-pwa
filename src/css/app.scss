@@ -51,11 +51,11 @@ body {
 .fs-xl, .title-xl { font-size:  $xl }
 .fs-xxl, .title-xxl { font-size:  $xxl }
 
-.wxs { max-width: $wxs !important; width: 100% }
-.wsm { max-width: $wsm !important; width: 100% }
-.wmd { max-width: $wmd !important; width: 100% }
-.wlg { max-width: $wlg !important; width: 100% }
-.wxl { max-width: $wxl !important; width: 100% }
+.wxs { max-width: $wxs !important; width: 100vw }
+.wsm { max-width: $wsm !important; width: 100vw }
+.wmd { max-width: $wmd !important; width: 100vw }
+.wlg { max-width: $wlg !important; width: 100vw }
+.wxl { max-width: $wxl !important; width: 100vw }
 
 .tbp { background: var(--q-primary) !important; color: var(--q-tbptc) !important }
 .tbs { background: var(--q-secondary) !important; color: var(--q-tbstc) !important }
@@ -65,11 +65,10 @@ body {
 .bord1 { border: 1px solid $grey; border-radius: 5px; }
 .ellipsis { text-decoration: ellipsis}
 
-.height-2 { height: 2rem }
-.height-3 { height: 3rem }
-.height-4 { height: 4rem }
-.height-5 { height: 5rem }
-.height-8 { height: 8rem }
+.mhsm { min-height: 30px }
+.mhmd { min-height: 80px }
+.mhlg { min-height: 150px }
+.mhxl { min-height: 300px }
 
 .dark, .dark0 { background-color: $dark  !important; color: white !important }
 .clear, .clear0 { background-color: $clear !important; color: black !important }

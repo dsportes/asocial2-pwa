@@ -1,7 +1,7 @@
 <!-- Compoent d'affichage d'un MD : clair ou  sombre
 -->
 <template>
-<div>
+<div :class="'mh' + (mh || 'md')">
   <sd-noir v-if="$q.dark.isActive" :text="text"/>
   <sd-blanc v-else :text="text"/>
 </div>
@@ -14,7 +14,8 @@ import { useQuasar } from 'quasar'
 
 const $q = useQuasar()
 
-const props = defineProps<{ 
+const props = defineProps<{
+  mh?: string,
   text: string
 }>()
 

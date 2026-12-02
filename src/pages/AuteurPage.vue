@@ -104,14 +104,14 @@
 </div>
 
 
-<div v-if="ui.appPage.tab === 'pubs'" class="column items-center q-pt-lg">
+<div v-if="ui.appPage.tab === 'pubs'" class="column items-center q-pt-xl">
   <div v-if="!pubs.a.length" class="q-ma-sm text-italic title-md">{{ $t('AUTnopub') }}</div>
 
   <div v-else>
-    <div v-if="ui.navBar.listMode"> <!-- Liste -->
+    <div v-if="ui.navBar.listMode" class="wmd"> <!-- Liste -->
       <div v-for="(pub, idx) in pubs.a" :key="pub.pubid"
-        :class="'cursor-pointer q-my-sm select ' + dkli(idx) + (pubs.cid === pub.pubid ? ' current' : ' nocurrent')"
-        @click="selPub(idx)">
+        :class="'full-width cursor-pointer q-my-sm select ' + dkli(idx) + (pubEd.pubid === pub.pubid ? ' current' : ' nocurrent')"
+        @click="selPub(idx, true)">
         <div class="text-bold text-ellipsis">{{ title(pub.resume) }}</div>
         <div class="row q-gutter-sm font-mono justify-between">
           <div class="fs-sm">{{ pub.pubid }}</div>
@@ -125,16 +125,16 @@
     </div>
 
     <div v-else> <!-- Formulaire -->
-      <div v-if="pubObj">
-        <md-editor :text="curPub?.resume || ''" v-model="pubObj.resume"
-          :editable="starter.hasNet" :rows="10"
-          />
+      <div v-if="pubEd.pubid" class="wmd">
+        <md-editor :text="curPub?.resume || ''" v-model="pubEd.resume"
+          :editable="starter.hasNet" :rows="10" mh="lg"
+          class="q-mb-md" />
         <div class="row q-gutter-sm font-mono justify-between">
-          <div class="fs-sm">{{ pubObj.pubid }}</div>
-          <div class="fs-md">{{  edvol(pubObj.volume) }}</div>
-          <div class="fs-md text-italic">{{  pubObj.v ? dhcool(pubObj.v) : '' }}</div>
+          <div class="fs-sm">{{ pubEd.pubid }}</div>
+          <div class="fs-md">{{  edvol(pubEd.volume) }}</div>
+          <div class="fs-md text-italic">{{  pubEd.v ? dhcool(pubEd.v) : '' }}</div>
         </div>
-        <div v-if="pubObj.sujets.length" class="row" v-for="suj in pubObj.sujets" :key="suj">
+        <div v-if="pubEd.sujets.length" class="row" v-for="suj in pubEd.sujets" :key="suj">
           {{ sujLabel(suj) }}
         </div>
       </div>
@@ -153,7 +153,7 @@
         <btn-cond :disable="!ui.editingInCourse"
           class="col-auto q-ml-xs" icon="check" round @ok="val"/>
         <btn-cond class="col-auto q-ml-xs" confirm icon="delete" color="warning"
-          :disable="!starter.hasNet || ui.navBar.listMode || !pubs.pObj"
+          :disable="!starter.hasNet || ui.navBar.listMode || !pubEd.pubid"
           @ok="delPub()"/>
       </q-toolbar>
     </div>
@@ -167,7 +167,7 @@ import { ref, type Ref, computed, onMounted, onUnmounted, watch, reactive } from
 import stores from '../starter/allstores'
 import { $Credential } from '../src-fw/documents'
 import { $Perimeter, $Def } from '../src-fw/subscription'
-import { sty, dhcool, edvol, dkli, title } from '../src-fw/util'
+import { sty, dhcool, edvol, dkli, title, eqNumberA } from '../src-fw/util'
 import { Crypt } from '../src-fw/crypt'
 import { AS2$Auteur, AS2$Publication, type PubObj } from '../as2/documents'
 import { EmbedCred } from '../src-fw/documents'
@@ -318,38 +318,39 @@ interface Pubs {
   // Liste triée des publications répondant au filtre
   a: AS2$Publication[]
   // Critère de filtre
-  f: string // 
-  // ID de la publication "courante" (affichée dans la liste ou en edition)
-  cid: string
-  // clone de la publication en édition
-  pObj: PubObj | undefined
+  f: string //
   // dh de passage sur le tab "pubs"
   dh: number
 }
 
-const pubs = reactive({ a: [], m: new Map(), f: '', cid: '', pObj: undefined, dh: 0 } as Pubs)
-
-// Publication "courante", sélectionnée et/ou en édition
-const curPub : Ref<AS2$Publication | undefined> = computed(() => pubs.m.get(pubs.cid))
+const pubs = reactive({ a: [], m: new Map(), f: '', dh: 0 } as Pubs)
 
 // Clone de la publication actuellement en édition
-const pubObj : Ref<PubObj | undefined> = ref()
+const pubEd = reactive({
+  pubid: '', autid: '', v: 0, resume: '', sujets: [], volume: 0
+}) as PubObj
 
-watch(pubObj, (p) => {
-  if (!p || !curPub.value || curPub.value.resume === p.resume) ui.resetEditing()
-  else ui.setEditing()
+// Publication "courante", sélectionnée et/ou en édition
+const curPub : Ref<AS2$Publication | undefined> = computed(() =>
+  pubEd.pubid ? pubs.m.get(pubEd.pubid) : undefined)
+
+const hasChg = computed(() => {
+  return curPub.value && !curPub.value.eqObj(pubEd)
 })
+
+watch(() => hasChg.value, (b) => { 
+  if (b) ui.setEditing(); else ui.resetEditing() })
 
 // Set des IDs des publications de l'auteur courant
 const pubsItem = computed(() =>
   !perimetre.value ? undefined : 
   std.value.getItem(new $Def('Publication/auteur/' + perimetre.value.docPk), true))
 
-const selPub = (idx: number) => { // click sur une pub en mode "liste"
+const selPub = (idx: number, forceForm?: boolean) => { // click sur une pub en mode "liste"
   ui.navBar.idx = idx
   // @ts-expect-error
-  pubs.cid = pubs.a[idx].pubid
-  ui.navBar.listMode = false
+  pubs.a[idx].fillObj(pubEd)
+  if (forceForm) ui.navBar.listMode = false
 }
 
 const listPubs = () => {
@@ -367,12 +368,11 @@ watch(pubsItem, () => {
 })
 
 const resetList = () => {
-  const pubidAv = pubs.pObj ? pubs.pObj.pubid : pubs.cid
   if (!pubs.f) pubs.a = Array.from(pubs.m.values())
   else {
     pubs.a = []
     for (const [,p] of pubs.m)
-      if ((pubObj.value && pubObj.value.pubid === p.pubid) ||
+      if ((pubEd.pubid === p.pubid) ||
           (p.v > pubs.dh) || 
           (p.resume.toLocaleLowerCase().indexOf(pubs.f) !== -1))
         pubs.a.push(p)
@@ -381,38 +381,27 @@ const resetList = () => {
   ui.navBar.nb = pubs.a.length
   ui.navBar.idx = -1
   let i = 0; let x
-  if (pubidAv) for(const p of pubs.a) if (p.pubid === pubidAv) { x = p; break } else i++
-  if (pubs.pObj) { // Une publication était en édition
-    if (x && x.pubid === pubs.pObj.pubid) { // Elle est toujours existante
-      // si la source est plus récente, undo des maj en cours
-      if (x.v > (pubs.pObj.v || 0)) x.undoObj(pubs.pObj)
-      pubs.cid = x.pubid
-      ui.navBar.idx = i
-    } else { // sinon la pub en édition a été supprimée, elle n'est plus en édition
-      pubs.pObj = undefined
-      ui.navBar.listMode = true
-    }
-  } else {
-    if (x) { // la publication qui était courante est toujours dans la liste
-      pubs.cid = x.pubid
-      ui.navBar.idx = i
-    }
+  if (pubEd.pubid) {
+    for(const p of pubs.a) if (p.pubid === pubEd.pubid) { x = p; break } else i++
+    if (x) { // La publication courante  existe toujours
+      x.fillObj(pubEd) // undo pour tenir compte du nouvel état retourné par le service
+      ui.navBar.idx = i // elle reste courante
+    } // sinon une nouvelle courante reste à définir
   }
   if (ui.navBar.idx === -1) {
-    // faute de retrouver la précédente courant, on pointe sur la première (si elle existe)
+    // faute de retrouver la précédente courante, on pointe sur la première (si elle existe)
     if (pubs.a.length) {
-      // @ts-expect-error
-      pubs.cid = pubs.a[0].pubid
-      ui.navBar.idx = 0
+      selPub(0)
+      ui.navBar.listMode = true
     } else {
-      pubs.cid = ''
+      pubEd.pubid = ''
       ui.navBar.idx = 0
       ui.navBar.listMode = true
     }
   }
 }
 
-pubs.a = []; pubs.m.clear(); pubs.cid = ''; pubs.f = ''; pubs.pObj = undefined
+pubs.a = []; pubs.m.clear(); pubs.f = '';
 const b = ui.navBar
 b.listMode = true
 b.nb = 0
@@ -434,25 +423,25 @@ const add = async () => {
   }
   const newP = await Registry.compile('AS2', 'Publication', std.value.org, obj) as AS2$Publication
   pubs.m.set(newP.pubid, newP)
-  pubs.cid = obj.pubid
-  pubs.pObj = newP.toObj()
+  newP.fillObj(pubEd)
   await val()
 }
 
 const val = async () => {
-  if (curPub.value && pubs.pObj && (!pubs.pObj.v || curPub.value.hasChg(pubs.pObj))) {
+  if (!curPub.value) return
+  if (hasChg.value && pubEd.pubid) {
     ui.navBar.listMode = false
     ui.resetEditing()
     // @ts-expect-error
-    await AS2$Publication.set(org.value, cred.value, pubs.pObj)
+    await AS2$Publication.set(org.value, cred.value, pubEd)
     resetList()
   }
 }
 
 const undo = () => {
   ui.resetEditing()
-  if (curPub.value && pubs.pObj)
-    curPub.value.undoObj(pubs.pObj)
+  if (curPub.value && pubEd.pubid)
+    curPub.value.fillObj(pubEd)
 }
 
 const navigate = async (n: number) => {
@@ -473,7 +462,7 @@ const navigate = async (n: number) => {
       if (ui.editingInCourse) return
       ui.navBar.listMode = true
     } else if (n === 6) { // switch au mode "form"
-      if (!pubs.a.length) return
+      selPub(ui.navBar.idx)
       ui.navBar.listMode = false
     }
   }
@@ -481,7 +470,7 @@ const navigate = async (n: number) => {
 
 const delPub = async () => {
   // @ts-expect-error
-  await AS2$Publication.del(org.value, cred.value, pubs.pObj.autid, pubs.pObj.pubid)
+  await AS2$Publication.del(org.value, cred.value, pubEd.autid, pubEd.pubid)
 }
 
 </script>
