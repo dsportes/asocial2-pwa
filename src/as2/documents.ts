@@ -114,15 +114,11 @@ export class AS2$SubsGenerator extends $SubsGenerator {
   processPerimeters (lp: $Perimeter[]) {
     this.subs.setTitle('Test auteur')
     for(const p of lp)
-      if (p.docCl === 'Auteur') {
-        if (this.roles.has('AS2_auteurs')) {
-          const def = p.defs[0]
-          if (def) { // en fait toujours
-            const cred = this.credOf('Auteur', def.pk || '')
-            const nom = cred ? cred.name || '' : ''
-            this.subs.setDef(def, nom ? 'Salut ' + nom : '')
-          }
-        }
+      if (p.docCl === 'Auteur' && this.roles.has('AS2_auteurs')) {
+        const cred = this.credOf('Auteur', p.docPk)
+        const msg = 'Salut ' + (cred ? cred.name || '' : '')
+        for(const def of p.defs)
+          this.subs.setDef(def, def.docCl === 'Auteur' ? msg : undefined)
       }
   }
 }

@@ -208,9 +208,10 @@ const aut: Ref<AS2$Auteur> = computed(() => ui.appPage.aut)
 
 // Changement du CONTENU du périmètre courant
 // clé du watcher, périmètre, dh de changement
-const onPerimetreChg = (k: string, p: $Perimeter, at: number) => {
+const onPerimetreChg = (k: string, p: $Perimeter, minLast: [number, number]) => {
+  console.log('Perimètre Auteur synchronisé entre: ', dhcool(minLast[0], true), dhcool(minLast[1], true))
   ui.appPage.aut = p ? std.value.getDoc('Auteur', p.docPk) : null
-  ui.appPage.articles = std.value.getSColl('Auteur', p.docPk)
+  listPubs()
 }
 
 onUnmounted(() => {
@@ -222,7 +223,7 @@ onUnmounted(() => {
 watch(perimetre, (after, before) => {
   if (before && pwatcher.value) // before: ne pas détruire le watcher qiui vient d'être posé
     std.value.cancelPerimeterWatcher(pwatcher.value)
-  onPerimetreChg('0', after, 0)
+  onPerimetreChg('0', after, [0, 0])
 })
 
 const coauts: Ref<EmbedCred[]> = computed(() => {
@@ -445,7 +446,6 @@ const undo = () => {
 }
 
 const navigate = async (n: number) => {
-  console.log('n=', n)
   if (n < 5) {
     if (ui.editingInCourse) return
     // navigation sur une autre publication

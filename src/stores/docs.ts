@@ -76,8 +76,10 @@ type APState = {
   status: number
   /* 1: inscrit, pas encore abonné
       2: actif, abonné
-      3: synchro demandée au moins une fois (l'état de synchronisation effective est donné par lastSync) */
-  lastSync: number // si non 0, dh de dernière synchronisation complète
+      3: synchro demandée au moins une fois (l'état de synchronisation effective est donné par minLast) */
+  minLast: [number, number] // [min, last]
+    // min si non 0: synchronisation de toutes les defs à min et au-delà
+    // last: sync de def la plus récente après min
   perimeter: $Perimeter // Référence du prérimètre
   /* liste des fonctions à invoquer (débloquant des listeners) à la synchronisation */
   resolves: Function[] 
@@ -129,10 +131,11 @@ export type IDocStore = {
   */
   forcedResync (p?: $Perimeter) : void
 
-  /* Retourne la dh à laquelle le périmètre a été synchronisé pour la dernière fois.
-  Le fait que cette dh soit ancienne ne signifie pas que le périmètre est désynchronisé mais
-  seulementqu'aucune notification n'est parvenue depuis cette dh pour signaler une évolution.*/
-  getLastSyncTime (p: $Perimeter) : number
+  /* Retourne [min, last]
+    - min si non 0: TOUTES les defs ont été synchronisées au moins une fois entre min et last
+    - last: dh de sync de def la plus récemment synchronsiée ( >= min)
+  */
+  getMinLastSyncTime (p: $Perimeter) : [number, number]
 
   /* Inactiviation (suppression) d'un périmètre : pour la gestion de la session */
   removeActiveP (id: string) : void
@@ -368,8 +371,8 @@ export const useDocStore = (id: string) => defineStore(`store-${id}`, () => {
       status: number
         // 1: inscrit, pas encore abonné
         // 2: actif, abonné
-        // 3: synchro demandée au moins une fois (l'état de synchronisation effective est donné par lastSync)
-      lastSync: number // si non 0, dh de dernière synchronisation complète
+        // 3: synchro demandée au moins une fois (l'état de synchronisation effective est donné par minLast)
+      minLast: [number, number]
       perimeter: $Perimeter // Référence du prérimètre
         // liste des fonctions à invoquer (débloquant des listeners) à la synchronisation
       resolves: Function[] 
@@ -782,7 +785,7 @@ export const useDocStore = (id: string) => defineStore(`store-${id}`, () => {
       const force = _force || 0
       for(const p of lp)
         if (!activePerims[p.id])
-          activePerims[p.id] = { status: 0, lastSync: 0, resolves: [], perimeter: p }
+          activePerims[p.id] = { status: 0, minLast: [0, 0], resolves: [], perimeter: p }
 
       if (stores.session.planeMode) {
         for(const p of lp) await loadFromIDB(p)
@@ -816,7 +819,7 @@ export const useDocStore = (id: string) => defineStore(`store-${id}`, () => {
         const promises = []
         for(const p of lp2) {
           const apstate = activePerims[p.id]
-          if (apstate.lastSync === 0)
+          if (apstate.minLast[0] === 0)
             promises.push(new Promise((resolve) => {
               apstate.resolves.push(resolve)
             }))
@@ -842,16 +845,20 @@ export const useDocStore = (id: string) => defineStore(`store-${id}`, () => {
     /* Retourne le time de la dernière synchronisation COMPLETE
     pour le périmètre, c'est à dire le sat (service assert time)
     le plus faible de tous ses defs.
+    - si 0, le périmètre n'a jamais été synchronisé pour toutes ses defs.
+    - si X, l'état a été synchronisé complètement à X.
     */
-    const getLastSync = (apstate: APState) : number => {
-      let lastSync = 0
+    const getMinLast = (apstate: APState) : [number, number] => {
+      let min = 0
+      let last = 0
       for(const def of apstate.perimeter.defs) {
         const item = getItem(def)
         if (item.sat === 0) break
-        if (lastSync === 0) lastSync = item.sat
-        else if (item.sat < lastSync) lastSync = item.sat
+        if (min === 0) min = item.sat
+        else if (item.sat < min) min = item.sat
+        if (item.sat > last) last = item.sat
       }
-      return lastSync
+      return [min, last]
     }
 
     /* Retour de synchronisation:
@@ -861,37 +868,35 @@ export const useDocStore = (id: string) => defineStore(`store-${id}`, () => {
       1: inscrit, pas encore abonné
       2: actif, abonné
       3: synchro demandée au moins une fois
-      (l'état de synchronisation effective est donné par lastSync)
+      (l'état de synchronisation effective est donné par minLast)
     */
     const checkResolves = () => {
       for(const idp in activePerims) {
         const apstate = activePerims[idp]
         if (apstate.status === 3) {
-          const ls = getLastSync(apstate)
-          if (ls && ls > apstate.lastSync) {
-            apstate.lastSync = ls
-            if (apstate.resolves.length) {
-              for(const resolve of apstate.resolves) resolve(ls)
-              apstate.resolves = []
-            }
+          apstate.minLast = getMinLast(apstate)
+          if (apstate.minLast[0] === 0) break // le périmètre n'a pas encore eu une synchro de tous ses périmètres
+          if (apstate.resolves.length) {
+            for(const resolve of apstate.resolves) resolve(apstate.minLast)
+            apstate.resolves = []
           }
         }
       }
     }
 
-    const getLastSyncTime = (p: $Perimeter) : number => {
+    const getMinLastSyncTime = (p: $Perimeter) : [number, number] => {
       const apstate = activePerims[p.id]
-      return apstate ? apstate.lastSync : 0
+      return apstate ? apstate.minLast : [0, 0]
     }
 
     /* Attente sur un périmètre:
     - reviendra la prochaine fois qu'un périmètre aura été synchronisé (en totalité)
-    - retourne la lastSync du périmètre
+    - le "resolve" retournera la minLast du périmètre
     */
     const waitNextSync = async (p: $Perimeter) : Promise<void> => {
       if (!hasNet) return
       let apstate = activePerims[p.id]
-      if (!apstate && apstate.status < 2) return
+      if (!apstate || apstate.status < 2) return
       return new Promise((resolve) => {
         apstate.resolves.push(resolve)
       })
@@ -907,8 +912,8 @@ export const useDocStore = (id: string) => defineStore(`store-${id}`, () => {
       setTimeout(async () => {
         while (watchers[k]) {
           await waitNextSync(p)
-          const t = getLastSyncTime(p)
-          setTimeout(async () => {await action(k, p, t)}, 1)
+          const ml = getMinLastSyncTime(p)
+          setTimeout(async () => {await action(k, p, ml)}, 1)
         }}, 1)
       return k
     }
@@ -987,7 +992,7 @@ export const useDocStore = (id: string) => defineStore(`store-${id}`, () => {
       getItem,
       getDoc, getColl, getSColl, 
       activePerimsIds, removeActiveP,
-      fetch, waitNextSync, forcedResync, getLastSyncTime,
+      fetch, waitNextSync, forcedResync, getMinLastSyncTime,
       setPerimeterWatcher, cancelPerimeterWatcher,
       manageHbc
     } as IDocStore
