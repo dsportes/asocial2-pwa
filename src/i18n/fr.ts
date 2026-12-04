@@ -1424,6 +1424,10 @@ Détail: url:[{3}] erreur:[{4}]
   CATEG_AS2_ad: '01Administration générale',
   CATEG_AS2_auteurs: '02Auteurs et relecteurs',
 
+  ROLE_AS2_codir: 'Membre du comité directeur',
+  ROLE_AS2_redac: 'Membre du comité de rédaction',
+  ROLE_AS2_auteur: 'Auteur',
+
   TYPE_AS2_membrecodir: '01Nomination au Comité de Direction',
   TYPE_AS2_membrecodir_det: 'Nom / pseudo: {0}',
   TYPE_AS2_membrecodir_pseudo: 'Nom / pseudo connu des autres membres du comité',
@@ -1544,6 +1548,8 @@ Détail: url:[{3}] erreur:[{4}]
   AUTnopub: 'Aucune publication.',
   AUTnewpub: 'Nouvelle publication',
   AUTpubs_label: 'Publications de "{0}"',
+  AUTpubs_filtre: 'Résumés contenant ...',
+  AUTpubs_ph: 'bla bla',
   AUTpubs_bub: `### Publications
 bla bla
 `,

@@ -46,13 +46,13 @@ Contrôlé par ui.leftMenu
       <btn-cond class="q-mt-md q-mb-sm" icon="home"
         flat :label="$t('PAGEapp')"
         @ok="ui.closeMenu(); ui.setPage('app')"/>
-      <btn-cond v-if="hasRedaction" class="q-mb-sm"
+      <btn-cond v-if="session.hasRoleInPerims('AS2_redac')" class="q-mb-sm"
         flat :label="$t('PAGEcoredac')"
         @ok="ui.closeMenu(); ui.setPage('coredac')"/>
-      <btn-cond v-if="hasAuteur" class="q-mb-sm"
+      <btn-cond v-if="session.hasRoleInPerims('AS2_auteur')" class="q-mb-sm"
         flat :label="$t('PAGEauteur')"
         @ok="ui.closeMenu(); ui.setPage('auteur')"/>
-      <btn-cond v-if="hasCodir" class="q-mb-sm"
+      <btn-cond v-if="session.hasRoleInPerims('AS2_codir')" class="q-mb-sm"
         flat :label="$t('PAGEcodir')"
         @ok="ui.closeMenu(); ui.setPage('codir')"/>
 
@@ -69,7 +69,6 @@ Contrôlé par ui.leftMenu
 </template>
 
 <script setup lang="ts" vapor>
-import { computed } from 'vue'
 import stores from '../starter/allstores.ts'
 import { sty } from '../src-fw/util.ts'
 // import { ErrorTest } from '../src-fw/operations'
@@ -87,11 +86,6 @@ import { $t } from '../starter/util.ts'
 const sf = stores.safe
 const ui = stores.ui
 const session = stores.session
-
-const hasCodir = computed(() => 
-  sf.mySimpleCreds('AS2', null, 'CoDir').size !== 0)
-const hasRedaction = computed(() => sf.mySimpleCreds('AS2', null, 'Redaction').size !== 0)
-const hasAuteur = computed(() => sf.mySimpleCreds('AS2', null, 'Auteur').size !== 0)
 
 // const test = async () => { await new ErrorTest('AS2', 'doda').run() }
 

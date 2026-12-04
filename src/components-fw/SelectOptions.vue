@@ -92,7 +92,7 @@ const init = () => {
     if (j < x.length) { x[j].orgs.push({ org, sel: false, seli: false }) }
     else x.push({ 
       role, 
-      label: $t('CATEG_' + role).substring(2), 
+      label: $t('ROLE_' + role), 
       orgs: [{ org, sel: false, seli: false }]
     })
   }
@@ -135,7 +135,7 @@ const ok = async () => {
   // console.log('orgRoles: ' + _orgRoles.join('  '))
 
   const _pref = selPref.value === defp.value ? '' : selPref.value
-  const allOK = await checkStatus(_orgRoles)
+  const allOK = session.planeMode || await checkStatus(_orgRoles)
   if (allOK) {
     /* Si session.step === 1, vient de SafeBox
       sinon la session est en cours, vient de LeftMenu */ 

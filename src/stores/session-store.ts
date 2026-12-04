@@ -129,7 +129,7 @@ export const useSessionStore = defineStore('session', () => {
       for(const [,p] of m) {
         const i = p.role.indexOf('_')
         const svc = p.role.substring(0, i)
-        const site = await AOperation.getSiteOfOrgSvcUrl(org, svc)
+        const site = !planeMode ? await AOperation.getSiteOfOrgSvcUrl(org, svc) : '?'
         if (site) s.add(org + '/' + p.role)
       }
     }
@@ -234,6 +234,13 @@ export const useSessionStore = defineStore('session', () => {
         ui.setPage(toPage || 'app')
         step.value = 2
     }
+  }
+
+  // Retourne true si la session a un perimètre ayant le role cité
+  const hasRoleInPerims = (role: string) : boolean => {
+    for(const[, mp] of perims.value) for(const [,p] of mp)
+        if (p.role === role) return true
+    return false
   }
 
   const credsChange = () => {
@@ -439,7 +446,7 @@ export const useSessionStore = defineStore('session', () => {
 
     step, setStep, dialogs,
     syncOK, syncKO, allOK, netStatus, noDoc,
-    perims, getPerimeter, chgOptions, onCredsOptionsChange, getXref, credsChange,
+    perims, getPerimeter, hasRoleInPerims, chgOptions, onCredsOptionsChange, getXref, credsChange,
     orgRoles, orgRolesP,
     prefs, pref,
     edPref, setEdPref, resetEdPref, updatePrefs, currentPref,

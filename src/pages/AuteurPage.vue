@@ -64,8 +64,6 @@
           {{ $t('nopower') }}
         </div>
         <div v-else>
-          <btn-cond icon="open_in_new" @ok="ui.appPage.tab = 'pubs'"
-            size="lg" flat style="position:absolute;right:0;top:0" />
           <div class="fs-xs font-mono">{{ aut.autid }}</div>
           <div class="row">
             <div class="col-5 row items-center q-gutter-xs">
@@ -92,6 +90,8 @@
               </div>
             </div>
           </div>
+          <btn-cond icon="open_in_new" @ok="ui.appPage.tab = 'pubs'"
+            size="lg" flat style="position:absolute;right:0;top:0" />
         </div>
       </div>
     </div>
@@ -142,7 +142,7 @@
   </div>
 
   <q-page-sticky position="top-left" :offset="[7, 7]">
-    <div class="row justify-between items-center">
+    <div class="row justify-between items-center" style="width:98vw">
       <q-toolbar :class="sty() + ' col-auto'">
         <nav-bar3 v-model="ui.navBar" @navigate="navigate"/>
         <q-space/>
@@ -156,6 +156,11 @@
           :disable="!starter.hasNet || ui.navBar.listMode || !pubEd.pubid"
           @ok="delPub()"/>
       </q-toolbar>
+      <q-input v-model="pubs.f" :label="$t('AUTpubs_filtre')" 
+        dense :placeholder="$t('AUTpubs_ph')"
+        class="custom-placeholder"
+        :disable="ui.editingInCourse"
+        style="min-width:80px; max-width:200px"/>
     </div>
   </q-page-sticky>
 </div>
@@ -190,6 +195,7 @@ const sth = computed(() => 'height:' + (ui.appPage.height - 30) + 'px;' )
 ui.appPage.tab = "auteurs"
 watch(() => ui.appPage.tab, async (t) => {
   if (t === 'pubs') {
+    pubs.f = ''
     listPubs()
   }
 })
@@ -368,14 +374,19 @@ watch(pubsItem, () => {
   if (ui.appPage.tab === 'pubs') listPubs()
 })
 
+watch(() => pubs.f, () => {
+  resetList()
+})
+
 const resetList = () => {
   if (!pubs.f) pubs.a = Array.from(pubs.m.values())
   else {
     pubs.a = []
+    const fx = pubs.f.toLocaleLowerCase()
     for (const [,p] of pubs.m)
-      if ((pubEd.pubid === p.pubid) ||
+      if ((pubEd.pubid === p.pubid && ui.editingInCourse) ||
           (p.v > pubs.dh) || 
-          (p.resume.toLocaleLowerCase().indexOf(pubs.f) !== -1))
+          (p.resume.toLocaleLowerCase().indexOf(fx) !== -1))
         pubs.a.push(p)
   }
   pubs.a.sort((a: any,b: any) => (a.v > b.v ? -1 : (a.v < b.v ? 1 : 0)))
@@ -384,8 +395,9 @@ const resetList = () => {
   let i = 0; let x
   if (pubEd.pubid) {
     for(const p of pubs.a) if (p.pubid === pubEd.pubid) { x = p; break } else i++
-    if (x) { // La publication courante  existe toujours
-      x.fillObj(pubEd) // undo pour tenir compte du nouvel état retourné par le service
+    if (x) { // La publication courante existe toujours
+      // @ts-expect-error
+      if (x.v > pubEd.v) x.fillObj(pubEd) // undo pour tenir compte du nouvel état retourné par le service
       ui.navBar.idx = i // elle reste courante
     } // sinon une nouvelle courante reste à définir
   }
@@ -480,4 +492,10 @@ const delPub = async () => {
 @import '../css/app.scss';
 .selx:hover { background-color: $yellow-5; color: black }
 .selx { cursor:pointer !important }
+.custom-placeholder :deep(.q-field__native::placeholder),
+.custom-placeholder :deep(.q-field__input::placeholder) {
+  color: $primary;
+  font-style: italic;
+  opacity: 1; /* Override Firefox's default reduced opacity */
+}
 </style>

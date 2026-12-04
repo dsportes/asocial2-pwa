@@ -304,13 +304,15 @@ export class IDB {
     for(const px of lp) {
       const pk = px.pk
       const y = pk.split('/')
-      const svc = y[0]; const org = y[1]; const so = svc + '/' + org
+      const svc = y[0] || ''; const org = y[1] || ''; const so = svc + '/' + org
       if (px.data) {
         const y = await this.decryptData(px.data)
         const obj: any = y ? decode(y) : null
         if (obj) {
-          // @ts-expect-error
-          const p = new $Perimeter(svc, org, obj.code, obj.docCl, obj.docPk, obj.role, obj.plane, obj.defs, obj.name || '?')
+          const defs = []
+          for (const d of obj.defs) defs.push(new $Def(d))
+          const p = new $Perimeter(svc, org, obj.code, obj.docCl, obj.docPk, obj.role, obj.plane, 
+            defs, obj.name || '?')
           let m2: Map<string, $Perimeter> | undefined = m.get(so)
           if (!m2) { m2 = new Map(); m.set(so, m2) }
           m2.set(p.id, p)
@@ -426,7 +428,7 @@ export class IDB {
     try {
       const n = def.split('/')
       const sodef = svc + '/' + org + '/' + def
-      const r: Doc | Coll | undefined = n.length === 2 ? await this.db.docs.get(sodef) : await this.db.docs.get(sodef)
+      const r: Doc | Coll | undefined = n.length === 2 ? await this.db.docs.get(sodef) : await this.db.colls.get(sodef)
       return !r ? undefined : {
         lat: r.lat,
         v: r.v,

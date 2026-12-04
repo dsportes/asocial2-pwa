@@ -729,7 +729,7 @@ export const useDocStore = (id: string) => defineStore(`store-${id}`, () => {
           item.lat = r.lat
           item.lv = r.v
           upd(item)
-          const cl = item.def.type === 3 ? item.def.colClass(svc) : item.def.docCl
+          const cl = item.def.docCl
           for(const pk of (x as any)) {
             const itemd = getItem(new $Def(cl + '/' + pk), true)
             await initDocFromIDB(itemd)

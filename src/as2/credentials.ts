@@ -24,6 +24,12 @@ class AS2$Credential_CoDir extends $Credential {
   static _manager = true
   static _role = 'ad'
 
+  getPerimeters () : $Perimeter[] {
+    return [
+      new $Perimeter(this.svc, this.org, '', 'CoDir', '1', 'AS2_codir', false, 
+        [new $Def('CoDir')], this.name )
+    ]
+  }
   get hasDispProps () { return true }
 
   async dispProps () {
@@ -39,7 +45,7 @@ class AS2$Credential_Redaction extends $Credential {
 
   getPerimeters () : $Perimeter[] {
     return [
-      new $Perimeter(this.svc, this.org, '', 'Redaction', '1', 'AS2_ad', false, 
+      new $Perimeter(this.svc, this.org, '', 'Redaction', '1', 'AS2_redac', false, 
         [new $Def('Redaction')], this.name )
     ]
   }
@@ -56,7 +62,7 @@ export class AS2$Credential_Auteur extends $Credential {
 
   getPerimeters () : $Perimeter[] {
     const defs1 = [ new $Def('Auteur/' + this.docPk), new $Def('Publication/auteur/' + this.docPk) ]
-    const p1 = new $Perimeter(this.svc, this.org, '', 'Auteur', this.docPk, 'AS2_auteurs', 
+    const p1 = new $Perimeter(this.svc, this.org, '', 'Auteur', this.docPk, 'AS2_auteur', 
         true, defs1, this.name )
     return [ p1 ]
   }
