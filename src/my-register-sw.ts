@@ -73,8 +73,10 @@ navigator.serviceWorker.onmessage = async (message) => {
           const obj = decode(keyFromB64(message.data.payload))
         } catch (e: any) { }
         */
-        if (onPushMessage)
-          await onPushMessage(message.data)
+        if (onPushMessage) {
+          // console.log(message.data.payload)
+          await onPushMessage(message.data.payload)
+        }
       } else {
         if (message.data.type === 'LOG') {
           console.log(`Log reçu dans App envoyé par SW: ${message.data.payload}`);

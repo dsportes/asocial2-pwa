@@ -209,7 +209,7 @@ const aut: Ref<AS2$Auteur> = computed(() => ui.appPage.aut)
 // Changement du CONTENU du périmètre courant
 // clé du watcher, périmètre, dh de changement
 const onPerimetreChg = (k: string, p: $Perimeter, minLast: [number, number]) => {
-  console.log('Perimètre Auteur synchronisé entre: ', dhcool(minLast[0], true), dhcool(minLast[1], true))
+  console.log('Perimètre Auteur synchronisé entre: ', dhcool(minLast[0], true), ' et ', dhcool(minLast[1], true))
   ui.appPage.aut = p ? std.value.getDoc('Auteur', p.docPk) : null
   listPubs()
 }
@@ -455,8 +455,9 @@ const navigate = async (n: number) => {
       case 3 : ui.navBar.idx = 0; break
       case 4 : ui.navBar.idx = pubs.a.length - 1; break
     }
+    const p = pubs.a[ui.navBar.idx]
     // @ts-expect-error
-    pubs.cid = pubs.a[ui.navBar.idx].pubid
+    p.fillObj(pubEd)
   } else {
     if (n === 5) { // switch au mode "list"
       if (ui.editingInCourse) return
