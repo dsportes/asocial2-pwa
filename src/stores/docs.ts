@@ -177,11 +177,11 @@ export type IDBrow = {
 
 export abstract class $DCItem {
   /*
-   0: sync ni en queue, ni posté
-   1: sync en queue,
-   2: sync posté pas revenu,
-   3: posté, revenu
-   4: changement notifié, à resync
+  - 0: ni en file d'attente, ni demandée au service
+  - 1: en file d'attente,
+  - 2: demandée au service mais pas revenue,
+  - 3: demandée au service et revenue,
+  - 4: une notification de changement a été reçu, à resynchroniser.
   */
   syncSt: number = 0
   def: $Def
@@ -243,11 +243,11 @@ export class SyncQueue {
     FORCE: resync même s'il a été posté, est revenu et qu'aucune notification
       ne l'a concerné (cad théoriquement à jour)
     Leur statut devient:
-      0: sync ni en queue, ni posté
-      1: sync en queue,
-      2: sync posté pas revenu,
-      3: posté, revenu
-      4: changement notifié, à resync
+    - 0: ni en file d'attente, ni demandée au service
+    - 1: en file d'attente,
+    - 2: demandée au service mais pas revenue,
+    - 3: demandée au service et revenue,
+    - 4: une notification de changement a été reçu, à resynchroniser.
   */
   static push (svc: string, org: string, items: $DCItem[], force?: boolean) {
     for(const item of items) {

@@ -162,7 +162,7 @@ export class $Credential extends BasicCred {
   privd?: Uint8Array | null = null // clé PRIVEE de decryptage en base64: safe seulement
 
   toCheck?: boolean // si true l'existence du credential est à vérifier par rapport à son document
-  name: string = '' // "nom" associé au docId.
+  name: string = '' // "nom" associé au docPk.
 
   v: number = 0 // version du document
 
