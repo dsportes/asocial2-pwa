@@ -1,6 +1,6 @@
 <template>
 <div class="column items-center">
-  <div class="mwmd" style="position:relative">
+  <div class="wmd" style="position:relative">
     <q-splitter v-model="splitterModel" horizontal :style="sth">
       <template v-slot:before>
         <div v-if="session.planeMode" class="title-md text-italic">{{ $t('COREDplane') }}</div>
