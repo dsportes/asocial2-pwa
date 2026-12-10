@@ -43,7 +43,7 @@ export class AS2$Auteur extends $Document {
   nomAuteur: string = '' // nom d'auteur
   autid: string = ''
   section: string = '' // section du Comité de Rédaction en charge de l'auteur
-  creds?: Map<string, AS2$EmbedCred>
+  embedCreds: any = {}
 
   static async autidParNom (soa: SOA, nom: string) : Promise<string> {
     const k = soa.svc + '/' + soa.org + '/' + nom
@@ -88,9 +88,9 @@ export class AS2$Auteur extends $Document {
         const creds = obj.creds
         delete obj.creds
         const a = (await Registry.compile('AS2', 'Auteur', org, obj) as unknown) as AS2$Auteur
-        a.creds = new Map()
+        a.embedCreds = {}
         for(const credId in creds)
-          a.creds.set(credId, new AS2$EmbedCred(credId, creds[credId], 'Auteur', a._pk))
+          a.embedCreds[credId] = new AS2$EmbedCred(credId, creds[credId], 'Auteur', a._pk)
         lst.push(a)
       }
       return lst
@@ -114,7 +114,7 @@ export class AS2$SubsGenerator extends $SubsGenerator {
   processPerimeters (lp: $Perimeter[]) {
     this.subs.setTitle('Test auteur')
     for(const p of lp)
-      if (p.docCl === 'Auteur' && this.roles.has('AS2_auteurs')) {
+      if (p.docCl === 'Auteur' && this.roles.has('AS2_auteur')) {
         const cred = this.credOf('Auteur', p.docPk)
         const msg = 'Salut ' + (cred ? cred.name || '' : '')
         for(const def of p.defs)

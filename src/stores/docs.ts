@@ -120,9 +120,6 @@ export type IDocStore = {
   /* Arrête le "watcher" d'ID donnée (retourné par un setPerimeterWatcher) */
   cancelPerimeterWatcher (k: string) : void
 
-  /* QUASI- PRIVATE : bloque jusqu'à la prochaine évolution de documents d'un périmètre */
-  waitNextSync (p: $Perimeter) : Promise<void>
-
   /* Resynchronise le périmètre cité, ou sinon tous ceux actifs.
   NORMALEMENT les notifications déclenchent les synchronisations nécessaires.
   Cependant si par superstition, ou problèmes réseau cahotiques,
@@ -755,7 +752,8 @@ export const useDocStore = (id: string) => defineStore(`store-${id}`, () => {
       for(const x in activePerims) lp1.push(activePerims[x].perimeter)
       subsOK.value = false
       const pgen = Registry.newD(svc, 'SubsGenerator') as $SubsGenerator
-      pgen.init(svc, org).processPerimeters(lp1)
+      const x = pgen.init(svc, org)
+      pgen.processPerimeters(lp1)
       subsOK.value = await pgen.subs.subscribe(svc, org, false)
       if (subsOK.value) for(const p of lp1) {
         const aps = activePerims[p.id]
@@ -877,7 +875,8 @@ export const useDocStore = (id: string) => defineStore(`store-${id}`, () => {
           apstate.minLast = getMinLast(apstate)
           if (apstate.minLast[0] === 0) break // le périmètre n'a pas encore eu une synchro de tous ses périmètres
           if (apstate.resolves.length) {
-            for(const resolve of apstate.resolves) resolve(apstate.minLast)
+            for(const resolve of apstate.resolves) 
+              resolve(apstate.minLast)
             apstate.resolves = []
           }
         }
@@ -889,36 +888,31 @@ export const useDocStore = (id: string) => defineStore(`store-${id}`, () => {
       return apstate ? apstate.minLast : [0, 0]
     }
 
-    /* Attente sur un périmètre:
-    - reviendra la prochaine fois qu'un périmètre aura été synchronisé (en totalité)
-    - le "resolve" retournera la minLast du périmètre
-    */
-    const waitNextSync = async (p: $Perimeter) : Promise<void> => {
-      if (!hasNet) return
-      let apstate = activePerims[p.id]
-      if (!apstate || apstate.status < 2) return
-      return new Promise((resolve) => {
-        apstate.resolves.push(resolve)
-      })
-    }
-
     let nwatch = 1
     /* Table des "watchers" déclarés par la session et "en veille". */
     const watchers: any = {}
 
     const setPerimeterWatcher = (p: $Perimeter, action: Function) : string => {
+      if (!hasNet) return ''
       const k = '' + nwatch++
       watchers[k] = p.id
       setTimeout(async () => {
-        while (watchers[k]) {
-          await waitNextSync(p)
-          const ml = getMinLastSyncTime(p)
-          setTimeout(async () => {await action(k, p, ml)}, 1)
+        while (true) {
+          const prom = new Promise((resolve) => {
+            let apstate = activePerims[p.id]
+            apstate.resolves.push(resolve)
+          })
+          await prom
+          if (watchers[k]) {
+            const ml = getMinLastSyncTime(p)
+            setTimeout(async () => {await action(k, p, ml)}, 1)
+          } else break
         }}, 1)
       return k
     }
   
     const cancelPerimeterWatcher = (k: string) => {
+      if (!k) return
       const pid = watchers[k]
       if (pid) {
         const apstate = activePerims[pid]
@@ -992,7 +986,7 @@ export const useDocStore = (id: string) => defineStore(`store-${id}`, () => {
       getItem,
       getDoc, getColl, getSColl, 
       activePerimsIds, removeActiveP,
-      fetch, waitNextSync, forcedResync, getMinLastSyncTime,
+      fetch, forcedResync, getMinLastSyncTime,
       setPerimeterWatcher, cancelPerimeterWatcher,
       manageHbc
     } as IDocStore

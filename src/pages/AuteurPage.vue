@@ -221,6 +221,7 @@ const onPerimetreChg = (k: string, p: $Perimeter, minLast: [number, number]) => 
 }
 
 onUnmounted(() => {
+  ui.appPage.aut = undefined
   if (pwatcher.value)
     std.value.cancelPerimeterWatcher(pwatcher.value)
 })
@@ -234,9 +235,10 @@ watch(perimetre, (after, before) => {
 
 const coauts: Ref<EmbedCred[]> = computed(() => {
   const co: EmbedCred[] = []
-  if (aut.value && aut.value.creds)
-    for(const [credId, cr] of aut.value.creds)
-      if (!cred.value || cred.value.credId !== credId) co.push(cr)
+  if (aut.value && aut.value.embedCreds)
+    for(const credId in aut.value.embedCreds)
+      if (!cred.value || cred.value.credId !== credId) 
+        co.push((aut.value.embedCreds as any)[credId])
   return co
 })
 
@@ -276,6 +278,7 @@ const select = async (c: $Credential) => {
   perimetre.value = session.getPerimeter('AS2', c.org, '', 'Auteur', c.docPk)
   pwatcher.value = std.value.setPerimeterWatcher(perimetre.value, onPerimetreChg)
   await std.value.fetch([perimetre.value], true)
+  const aut = std.value.getDoc('Auteur', perimetre.value.docPk)
 }
 
 const editTrig = async (trig: string) => {

@@ -194,7 +194,7 @@ export class $SubsGenerator extends $ADocument {
   pref?: any
   roles: Set<string> = new Set()
 
-  init (svc: string, org: string) {
+  init (svc: string, org: string) : $SubsGenerator {
     this.svc = svc
     this.org = org
     this.creds = stores.safe.mySimpleCreds(svc, org)
@@ -218,6 +218,7 @@ export class $SubsGenerator extends $ADocument {
   }
 
   processPerimeters (lp: $Perimeter[]) {
+    console.log('pp')
     if (this.subs) for(const p of lp)
       for(const def of p.defs) this.subs.setDef(def)
   }
